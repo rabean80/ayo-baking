@@ -41,8 +41,8 @@ h1{font-size:18px;font-weight:600;margin-bottom:.25rem;color:#7a4f30}
 .action-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .btn{padding:5px 12px;border-radius:20px;border:1px solid #ccc;font-size:12px;cursor:pointer;background:#fff;color:#444;transition:all .15s;display:inline-flex;align-items:center;gap:4px}
 .btn:hover{background:#f0eeea}
-.btn-proj{background:#b8704a;color:#fff;border-color:#b8704a;font-weight:600}
-.btn-proj:hover{background:#a06040}
+.btn-proj{background:transparent;color:#8a5a33;border:1.5px dashed #b8875a;font-weight:600}
+.btn-proj:hover,.btn-proj:active{background:#f6ede2}
 .btn-add{background:#5DCAA5;color:#fff;border-color:#4ab893}
 .btn-add:hover{background:#4ab893}
 .btn-total{border-color:#b8704a;color:#b8704a}
@@ -244,7 +244,7 @@ h1{font-size:18px;font-weight:600;margin-bottom:.25rem;color:#7a4f30}
 <div class="top-row">
   <div class="toggles" id="toggles"></div>
   <div class="action-btns">
-    <button class="btn btn-proj" id="projSelectorBtn">Pick Breads &amp; Projects</button>
+    <button class="btn btn-proj" id="projSelectorBtn">＋ 빵·프로젝트 추가</button>
     <button class="btn btn-saveproj" id="saveProjBtn">💾 프로젝트 저장</button>
   </div>
 </div>
@@ -286,7 +286,7 @@ h1{font-size:18px;font-weight:600;margin-bottom:.25rem;color:#7a4f30}
 <div class="backdrop" id="projBackdrop"></div>
 <div class="proj-panel" id="projPanel">
   <button class="proj-panel-close" id="projPanelClose">✕</button>
-  <h4>Pick Breads &amp; Projects</h4>
+  <h4>빵·프로젝트 추가</h4>
   <div class="pick-tabs" id="pickTabs"><button data-pick="bread" class="active">🍞 빵</button><button data-pick="project">📁 프로젝트</button></div>
   <div class="proj-list" id="projList"></div>
 </div>
@@ -957,7 +957,7 @@ function updateSaveProjHint(){
   document.getElementById('spSave').textContent=exists?'덮어쓰기':'저장';
 }
 document.getElementById('saveProjBtn').addEventListener('click',()=>{
-  if(!breads.length){alert('작업판에 빵이 없어요. Pick Breads & Projects에서 먼저 담아 주세요.');return;}
+  if(!breads.length){alert('작업판에 빵이 없어요. ＋ 빵·프로젝트 추가에서 먼저 담아 주세요.');return;}
   document.getElementById('spName').value=board.name||'';
   document.getElementById('spList').textContent=breads.map(b=>b.name).join(', ');
   updateSaveProjHint();openModal('saveProjModal');
@@ -1157,7 +1157,7 @@ function buildToggles(){
     const btn=document.createElement('button');
     btn.className='toggle-btn active';btn.style.borderColor=b.color;btn.style.background=b.color;btn.style.color='#fff';
     const nameSpan=document.createElement('span');nameSpan.textContent=b.name;
-    const delIco=document.createElement('span');delIco.className='edit-ico';delIco.textContent='✕';delIco.title='작업판에서 빼기 (Pick Breads & Projects에서 다시 담을 수 있어요)';
+    const delIco=document.createElement('span');delIco.className='edit-ico';delIco.textContent='✕';delIco.title='작업판에서 빼기 (＋ 빵·프로젝트 추가에서 다시 담을 수 있어요)';
     const editIco=document.createElement('span');editIco.className='edit-ico chip-edit';editIco.textContent='✏️';editIco.title='공정 보기/수정';
     btn.appendChild(nameSpan);btn.appendChild(editIco);btn.appendChild(delIco);
     btn.title='눌러서 공정 보기/수정';
@@ -1471,7 +1471,7 @@ function buildSchedulePrint(){
   const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   let body='';
   if(!active.length){
-    body='<div class="sp-empty">작업판에 빵이 없습니다. Pick Breads &amp; Projects에서 담아 주세요.</div>';
+    body='<div class="sp-empty">작업판에 빵이 없습니다. ＋ 빵·프로젝트 추가에서 담아 주세요.</div>';
   } else {
     const list=active.map(b=>({b,times:computeTimings(b)})).sort((x,y)=>(x.times[0]?.startMin??Infinity)-(y.times[0]?.startMin??Infinity));
     list.forEach(({b,times})=>{
