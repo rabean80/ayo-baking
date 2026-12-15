@@ -332,6 +332,7 @@ h1{font-size:18px;font-weight:600;margin-bottom:.25rem;color:#7a4f30}
       <div class="field" style="flex:1"><label>종류</label><select id="bLibCat"></select></div>
       <div class="field" style="flex:1"><label>완성 시각 <span style="color:#bbb;font-weight:400">(비우면 기본)</span></label><input type="time" id="bLibTime"></div>
     </div>
+    <div class="field" id="bLibLinkWrap" style="display:none"><label>연결 레시피 <span style="color:#bbb;font-weight:400">(연결하면 '레시피' 태그가 붙어요)</span></label><select id="bLibLink"></select></div>
     <div class="field"><label>컬러</label><div class="color-options" id="colorOptions"></div></div>
     <div class="field" style="margin-top:6px">
       <label>레시피 메모</label>
@@ -986,6 +987,7 @@ let editingBreadId=null,editingStages=[],selectedColor=COLORS[0],dragSrcIdx=null
 let editingLib=null; // 라이브러리 빵을 직접 편집 중일 때
 function setLibMode(on){
   document.getElementById('bLibExtra').style.display=on?'flex':'none';
+  document.getElementById('bLibLinkWrap').style.display=on?'':'none';
   document.getElementById('bSaveToLibBtn').style.display=on?'none':'';
 }
 // ✏️ 라이브러리 빵 편집 — 같은 빵 편집 창을 라이브러리 모드로 사용 (작업판에는 영향 없음)
@@ -1002,8 +1004,24 @@ function openLibBreadModal(l){
   [...sections,uncat].forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
   sel.value=libCategoryOf(l);
   document.getElementById('bLibTime').value=l._default?'':(l.targetTime||'');
+  fillLibLinkSelect(l);
   document.getElementById('bDelete').style.display='';
   renderStageList();
+}
+// 연결 레시피 선택칸 — 내 레시피를 분류별로 나열. 다른 빵에 이미 연결된 레시피는 표시만 해 둠
+function fillLibLinkSelect(l){
+  const sel=document.getElementById('bLibLink');sel.innerHTML='';
+  const none=document.createElement('option');none.value='';none.textContent='없음';sel.appendChild(none);
+  const {list:recipes,sections,uncat}=getSavedRecipes();
+  const usedBy={};getFullLibrary().forEach(b=>{if(b.recipePresetId&&b.id!==l.id) usedBy[b.recipePresetId]=b.name;});
+  const groups={};(recipes||[]).forEach(r=>{const c=sections.includes(r.category)?r.category:uncat;(groups[c]=groups[c]||[]).push(r);});
+  [...sections,uncat].filter(c=>groups[c]).forEach(c=>{
+    const og=document.createElement('optgroup');og.label=c;
+    groups[c].forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=r.name+(usedBy[r.id]?(usedBy[r.id]===r.name?' · 다른 빵에 연결됨':` · ${usedBy[r.id]}에 연결됨`):'');og.appendChild(o);});
+    sel.appendChild(og);
+  });
+  // 연결된 레시피가 지워졌으면 '없음'으로
+  sel.value=(l.recipePresetId&&(recipes||[]).some(r=>r.id===l.recipePresetId))?l.recipePresetId:'';
 }
 function saveLibBreadEdit(){
   const l=editingLib;
@@ -1016,6 +1034,8 @@ function saveLibBreadEdit(){
     category:document.getElementById('bLibCat').value,stages:editingStages.map(s=>({...s,id:uid()}))};
   delete nb._default;
   if(t) nb.targetTime=t; else delete nb.targetTime;
+  const link=document.getElementById('bLibLink').value;
+  if(link) nb.recipePresetId=link; else delete nb.recipePresetId;
   if(l._default){
     // 기본 빵을 고치면: 기본 빵은 숨기고 커스텀 빵으로 대체
     const removed=getRemovedDefaults();if(!removed.includes(l.name)){removed.push(l.name);LS.set('sched.removedDefaults',removed);}
