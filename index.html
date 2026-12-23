@@ -1610,6 +1610,16 @@ document.getElementById('addHistoryBtn').addEventListener('click',()=>openHistor
   }
   if(changed){ LS.set('baking.history',histories); renderHistory(); console.log('[server] Journal 사진 서버 이전 완료'); }
 })();
+const UNTESTED_TAG='테스트 전';
+function clearUntestedTag(recipeId){
+  const list=normalRecipes(), p=list.find(x=>x.id===recipeId);
+  if(!p||!Array.isArray(p.tags)||!p.tags.includes(UNTESTED_TAG)) return;
+  p.tags=p.tags.filter(t=>t!==UNTESTED_TAG);
+  LS.set('baking.calcPresets',list);
+  // 계산기가 들고 있는 목록도 같이 갱신 (안 하면 다음 레시피 저장 때 태그가 되살아남)
+  if(calcMode==='normal'){ const c=calcPresets.find(x=>x.id===recipeId); if(c) c.tags=[...p.tags]; }
+  renderPresetList();
+}
 function saveHistoryForm(){
   const title=document.getElementById('hTitle').value.trim();if(!title){alert('구운 빵의 이름을 입력하세요');return false;}
   if(photoUploading>0){alert('사진을 업로드하는 중이에요. 잠시 후 다시 저장해주세요.');return false;}
@@ -1621,8 +1631,12 @@ function saveHistoryForm(){
     data.recipeId=editingRecipe.id;data.recipeName=p?p.name:editingRecipe.name;data.recipeSnap=editingRecipe.snap||undefined;
   } else {data.recipeId=undefined;data.recipeName=undefined;data.recipeSnap=undefined;}
   historyOpenState=historyFormState(); // 저장했으니 닫을 때 확인 안 함
+  const prevEntry=editingHistoryId?histories.find(h=>h.id===editingHistoryId):null;
   if(editingHistoryId){histories=histories.map(h=>h.id===editingHistoryId?{...h,...data}:h);}else{histories.push({id:uid(),...data});}
-  LS.set('baking.history',histories);closeModal('historyModal');renderHistory();renderRecipeHist();
+  LS.set('baking.history',histories);
+  // 새로 평가된 기록일 때만 '테스트 전' 태그 제거 (이미 평가된 기록을 다시 고칠 때는 건드리지 않음)
+  if(data.rating>0&&data.recipeId&&!(prevEntry&&prevEntry.rating>0&&prevEntry.recipeId===data.recipeId)) clearUntestedTag(data.recipeId);
+  closeModal('historyModal');renderHistory();renderRecipeHist();
   return true;
 }
 document.getElementById('hSave').addEventListener('click',saveHistoryForm);
