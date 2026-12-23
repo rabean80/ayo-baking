@@ -67,11 +67,21 @@ app.get('/api/data/:key', (req, res) => {
 // 데이터 저장 (전체 덮어쓰기 - upsert)
 // 예: PUT /api/data/calcPresets  body: { "value": "{...json string...}" }
 app.put('/api/data/:key', (req, res) => {
-  const { value } = req.body;
+  const { value, base, force } = req.body;
   if (typeof value !== 'string') {
     return res.status(400).json({ error: 'body.value must be a string (e.g. JSON.stringify(...) result)' });
   }
-  const now = Date.now();
+  // 저장 보호: 화면이 알고 있는 저장 시각(base)이 현재와 다르면 덮어쓰지 않고 거절
+  // baking.* 은 base 없는 저장(보호 기능 이전에 열어 둔 화면)도 거절. 의도적인 덮어쓰기는 force: true
+  const cur = db.prepare('SELECT value, updated_at FROM data WHERE key = ?').get(req.params.key);
+  const curVer = cur ? cur.updated_at : 0;
+  if (force !== true) {
+    const stale = base === undefined ? (!!cur && req.params.key.startsWith('baking.')) : base !== curVer;
+    if (stale) {
+      return res.status(409).json({ error: 'conflict: newer data exists', key: req.params.key, updated_at: curVer, value: cur ? cur.value : null });
+    }
+  }
+  const now = Math.max(Date.now(), curVer + 1); // 항상 이전보다 큰 값
   db.prepare(`
     INSERT INTO data (key, value, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
@@ -93,9 +103,11 @@ app.post('/api/upload', express.raw({ type: 'image/*', limit: '10mb' }), (req, r
 
 // 전체 데이터 한 번에 조회 (앱 초기 로딩용 - { key: value, ... } 형태)
 app.get('/api/bootstrap', (req, res) => {
-  const rows = db.prepare('SELECT key, value FROM data').all();
+  const rows = db.prepare('SELECT key, value, updated_at FROM data').all();
   const result = {};
-  for (const row of rows) result[row.key] = row.value;
+  const versions = {};
+  for (const row of rows) { result[row.key] = row.value; versions[row.key] = row.updated_at; }
+  result.__versions = versions; // 저장 보호용 (key별 저장 시각)
   res.json(result);
 });
 
