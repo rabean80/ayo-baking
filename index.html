@@ -406,6 +406,9 @@
   .calc-table .cf-sum.bad{color:#b84431}
   .calc-table .cf-fit{border:1px solid #f2cbc2;background:#fff;color:#b84431;border-radius:7px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;padding:5px 9px;white-space:nowrap}
   .calc-table .cf-fit:hover{background:#fdefec}
+  .calc-table .cf-fitbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12.5px;color:#b84431}
+  .calc-table .cf-fitbox .cf-fit{font-size:12.5px;padding:7px 12px}
+  .calc-table .cf-fitbox .cf-fit-flour{background:#b84431;color:#fff;border-color:#b84431}
   /* 프린트 */
   #printArea{display:none}
   #printArea .pc-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:14px}
@@ -2209,12 +2212,17 @@ function renderCalc(){
     <td class="cf-sum${okPs?'':' bad'}">${fmtP(ps)}</td>
     <td class="cf-sum${okPs?'':' bad'}">${fmt(sumDisplayedFlourWeight())}</td>
     <td></td><td></td>
-    <td>${okPs?'':'<button class="cf-fit" title="총량을 밀가루 합계에 맞춥니다">맞춤</button>'}</td></tr>`
+    <td></td></tr>`
     : `<tr class="calc-flourfoot">
     <td><button class="cf-add" type="button">＋ 밀가루 추가</button></td>
     <td class="cf-sum${okPs?'':' bad'}">${fmtP(ps)}</td>
     <td class="cf-sum${okPs?'':' bad'}">${fmt(sumDisplayedFlourWeight())}</td>
-    <td>${okPs?'':'<button class="cf-fit" title="총량을 밀가루 합계에 맞춥니다">맞춤</button>'}</td></tr>`;
+    <td></td></tr>`;
+  // 밀가루 합계가 총량과 다르면: 총량을 합계에 맞추는 두 가지 방법
+  if(!okPs && ps>0 && calc.flour>0) html += `<tr class="calc-fitrow"><td colspan="${isCost?6:4}">
+    <div class="cf-fitbox"><span>총량을 <b>${fmt(sumDisplayedFlourWeight())}</b>으로 맞추기</span>
+    <button type="button" class="cf-fit cf-fit-flour" title="총량만 바꾸고 다른 재료의 g은 그대로 둡니다">밀가루만</button>
+    <button type="button" class="cf-fit cf-fit-all" title="다른 재료도 같은 비율로 바뀝니다">전체 비율로</button></div></td></tr>`;
   // ===== 계량 체크 시작: 체크 안 된 재료 먼저, 체크된 재료는 아래 '계량 완료' 묶음으로 =====
   calc.ingredients.forEach(ing=>{ if(!ing.id) ing.id=uid(); });
   const ingRowHtml=(ing,idx)=>{
@@ -2315,12 +2323,21 @@ function renderCalc(){
     const ns=document.querySelectorAll('#calcRows tr.calc-flourrow .cf-name');
     if(ns.length) ns[ns.length-1].focus();
   });
-  const fitF=tb.querySelector('.cf-fit');
-  if(fitF) fitF.addEventListener('click',()=>{
-    const sp=flourPctSum();
-    if(sp>0){ calc.flour=Math.round((calc.flour||0)*sp/100); calc.flours.forEach(f=>{f.pct=Math.round(((parseFloat(f.pct)||0)*100/sp)*1e6)/1e6;}); }
+  // keepG=true: 다른 재료(르방 섹션 포함)의 g을 유지하고 %만 다시 계산 / false: %를 유지해 g이 함께 변함
+  const fitFlour=keepG=>{
+    const sp=flourPctSum(), F=calc.flour||0;
+    if(!(sp>0&&F>0)) return;
+    const nf=keepG?Math.round(F*sp/10)/10:Math.round(F*sp/100);
+    if(!(nf>0)) return;
+    const r6=x=>Math.round(x*1e6)/1e6;
+    calc.flours.forEach(f=>{f.pct=r6((parseFloat(f.pct)||0)*100/sp);});
+    if(keepG) [...calc.ingredients,...((calc.levain&&calc.levain.ingredients)||[])].forEach(i=>{i.pct=r6((parseFloat(i.pct)||0)*F/nf);});
+    calc.flour=nf;
     saveCalc();renderCalc();
-  });
+  };
+  const fitA=tb.querySelector('.cf-fit-flour'), fitB=tb.querySelector('.cf-fit-all');
+  if(fitA) fitA.addEventListener('click',()=>fitFlour(true));
+  if(fitB) fitB.addEventListener('click',()=>fitFlour(false));
   // bind ingredient row events
   tb.querySelectorAll('tr[data-idx]').forEach(tr=>{
     const idx=+tr.dataset.idx;
