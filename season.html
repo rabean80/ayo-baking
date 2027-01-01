@@ -579,7 +579,7 @@ document.getElementById('ideaSaveBtn').onclick=()=>{
 
 // ===== 레시피 연결 (계산기 '내 레시피'와 연결) =====
 // 재료.recipeIds = [레시피 id...]. 레시피 목록은 읽기만 하고, 칩을 누르면 계산기에서 그 레시피를 엶
-const RECIPE_SECTIONS=['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','구움과자'];
+const RECIPE_SECTIONS=['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','스콘·머핀','디저트'];
 function allRecipes(){ return LS.get('baking.calcPresets', []) || []; }
 function recipeChips(ing){
   const ids=ing.recipeIds||[];

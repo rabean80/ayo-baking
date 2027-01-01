@@ -2006,7 +2006,7 @@ if(!LS.get('baking.migDessert',false)){
 if(calcMode==='cost'){ calcPresets = LS.get('baking.costPresets', []); }
 // ===== 단가계산 끝 =====
 // ===== 레시피 섹션 시작 =====
-const PRESET_SECTIONS=['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','구움과자','디저트'];
+const PRESET_SECTIONS=['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','스콘·머핀','디저트'];
 const PRESET_UNCAT='미분류';
 function autoCategory(name){
   const n=String(name||'');
@@ -2016,7 +2016,7 @@ function autoCategory(name){
   if(/치아바타|캄파뉴|캄빠뉴|깜빠뉴|깜파뉴|바게트|포카치아/.test(n)) return '하드·유럽빵';
   if(/소금빵|단과자|모닝빵|브리오슈/.test(n)) return '소프트·단과자';
   if(/쿠키|케이크/.test(n)) return '디저트';
-  if(/스콘|비스코티|머핀/.test(n)) return '구움과자';
+  if(/스콘|비스코티|머핀/.test(n)) return '스콘·머핀';
   return PRESET_UNCAT;
 }
 function autoLevain(name){ return /르방|사워도우/.test(String(name||'')); }
@@ -2030,6 +2030,7 @@ function presetHasLevain(p){
 function migratePresetSections(list, key){
   let changed=false;
   (list||[]).forEach(p=>{
+    if(p.category==='구움과자'){ p.category='스콘·머핀'; changed=true; } // 섹션 이름 변경(2027-01-02)
     if(!p.category){ p.category=autoCategory(p.name); changed=true; }
   });
   if(changed) LS.set(key, list);
