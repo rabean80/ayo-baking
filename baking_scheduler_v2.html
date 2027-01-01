@@ -723,7 +723,8 @@ function libAutoCategory(name){
   if(/사워도우|르방/.test(n)) return '사워도우';
   if(/치아바타|캄파뉴|캄빠뉴|깜빠뉴|깜파뉴|바게트|포카치아|하드빵/.test(n)) return '하드·유럽빵';
   if(/소금빵|단과자|모닝빵|브리오슈/.test(n)) return '소프트·단과자';
-  if(/스콘|비스코티|쿠키|머핀/.test(n)) return '구움과자';
+  if(/쿠키|케이크/.test(n)) return '디저트';
+  if(/스콘|비스코티|머핀/.test(n)) return '구움과자';
   return libSections().uncat;
 }
 // 종류: 직접 정한 값 → 연결된 레시피의 섹션 → 이름으로 자동 분류
@@ -906,7 +907,7 @@ document.querySelectorAll('.modal-back').forEach(mb=>{mb.addEventListener('click
 // 레시피(계산기 '내 레시피') 목록 — 부모 페이지에서 최신 값을 읽고, 없으면 자체 캐시 사용
 function getSavedRecipes(){
   try{ if(window.parent && window.parent!==window && typeof window.parent.getRecipesForScheduler==='function') return window.parent.getRecipesForScheduler(); }catch(e){}
-  return {list:LS.get('baking.calcPresets',[])||[], sections:['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','구움과자'], uncat:'미분류'};
+  return {list:LS.get('baking.calcPresets',[])||[], sections:['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','구움과자','디저트'], uncat:'미분류'};
 }
 let pickTab='bread';
 function pickSectionHead(list,text){const hd=document.createElement('div');hd.className='pick-head';hd.textContent=text;list.appendChild(hd);}

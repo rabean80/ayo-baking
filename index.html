@@ -1995,11 +1995,18 @@ if(calcPresets===null || (LS.get('baking.calcPresetsVer',1) < CALC_PRESETS_VER))
   LS.set('baking.calcPresets', calcPresets);
   LS.set('baking.calcPresetsVer', CALC_PRESETS_VER);
 }
+// 디저트 섹션 신설(2027-01-01): 구움과자·미분류에 있던 쿠키·케이크를 1회만 옮김 (이후 직접 바꾼 섹션은 유지)
+if(!LS.get('baking.migDessert',false)){
+  let moved=false;
+  calcPresets.forEach(p=>{ if(/쿠키|케이크/.test(p.name||'') && (!p.category || p.category==='구움과자' || p.category==='미분류')){ p.category='디저트'; moved=true; } });
+  if(moved) LS.set('baking.calcPresets', calcPresets);
+  LS.set('baking.migDessert', true);
+}
 // ===== 단가계산 시작: 단가 계산 프리셋 목록(별도, 기본값 없음) =====
 if(calcMode==='cost'){ calcPresets = LS.get('baking.costPresets', []); }
 // ===== 단가계산 끝 =====
 // ===== 레시피 섹션 시작 =====
-const PRESET_SECTIONS=['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','구움과자'];
+const PRESET_SECTIONS=['사워도우','하드·유럽빵','플랫브레드','식빵','소프트·단과자','구움과자','디저트'];
 const PRESET_UNCAT='미분류';
 function autoCategory(name){
   const n=String(name||'');
@@ -2008,7 +2015,8 @@ function autoCategory(name){
   if(/사워도우/.test(n)) return '사워도우';
   if(/치아바타|캄파뉴|캄빠뉴|깜빠뉴|깜파뉴|바게트|포카치아/.test(n)) return '하드·유럽빵';
   if(/소금빵|단과자|모닝빵|브리오슈/.test(n)) return '소프트·단과자';
-  if(/스콘|비스코티|쿠키|머핀/.test(n)) return '구움과자';
+  if(/쿠키|케이크/.test(n)) return '디저트';
+  if(/스콘|비스코티|머핀/.test(n)) return '구움과자';
   return PRESET_UNCAT;
 }
 function autoLevain(name){ return /르방|사워도우/.test(String(name||'')); }
